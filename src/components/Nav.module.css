@@ -35,22 +35,16 @@
 .langToggle {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  font-size: 0.58rem;
-  letter-spacing: 0.18em;
+  gap: 0.1rem;
+  font-size: 0.7rem;
 }
 
 .lang {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 0.58rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
   color: var(--muted);
   transition: color 0.2s;
-  padding: 0;
+  padding: 0.5rem 0.3rem;
 }
 
 .lang:hover {
@@ -59,6 +53,10 @@
 
 .lang.active {
   color: var(--dark);
+  text-decoration: underline;
+  text-decoration-color: var(--mint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .sep {

@@ -1,7 +1,7 @@
 import styles from './ProjectFrame.module.css'
 import { useLang } from '../context/LangContext'
 import ProjectImage from './ProjectImage'
-import { PROJECTS, type Project } from '../data/projects'
+import { PROJECTS, liveLabel, type Project } from '../data/projects'
 
 /* ── Text side ── */
 interface ProjectTextProps {
@@ -17,7 +17,7 @@ function ProjectText({ project }: ProjectTextProps) {
         <span className={styles.projectIndex}>{project.index}</span>
         <span className={styles.projectYear}>{project.year}</span>
       </div>
-      <h2 className={styles.projectTitle}>{project.label}</h2>
+      <h3 className={styles.projectTitle}>{project.label}</h3>
       <div className={styles.projectTags}>
         {project.tags.map(t => <span key={t} className={styles.tag}>{t}</span>)}
       </div>
@@ -28,6 +28,7 @@ function ProjectText({ project }: ProjectTextProps) {
         target="_blank"
         rel="noopener noreferrer"
         className={styles.projectLink}
+        aria-label={liveLabel(project.label, lang)}
       >
         {lang === 'EN' ? 'View live →' : 'Ver projeto →'}
       </a>
@@ -39,23 +40,24 @@ function ProjectText({ project }: ProjectTextProps) {
 interface ProjectRowProps {
   project: Project
   flip?: boolean
+  eager?: boolean
 }
 
-function ProjectRow({ project, flip = false }: ProjectRowProps) {
+function ProjectRow({ project, flip = false, eager }: ProjectRowProps) {
   return (
-    <div className={styles.projectRow}>
+    <article className={styles.projectRow}>
       {flip ? (
         <>
-          <ProjectImage project={project} />
+          <ProjectImage project={project} eager={eager} />
           <ProjectText project={project} />
         </>
       ) : (
         <>
           <ProjectText project={project} />
-          <ProjectImage project={project} />
+          <ProjectImage project={project} eager={eager} />
         </>
       )}
-    </div>
+    </article>
   )
 }
 
@@ -63,17 +65,17 @@ export default function ProjectFrame() {
   const { lang } = useLang()
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} aria-labelledby="projects">
       <div className={styles.sectionLabel}>
-        <span className={styles.labelText}>
+        <h2 id="projects" className={styles.labelText}>
           {lang === 'EN' ? 'Projects' : 'Projetos'}
-        </span>
+        </h2>
         <div className={styles.labelLine} />
       </div>
 
       <div className={styles.projectList}>
         {PROJECTS.map((project, i) => (
-          <ProjectRow key={project.id} project={project} flip={i % 2 !== 0} />
+          <ProjectRow key={project.id} project={project} flip={i % 2 !== 0} eager={i === 0} />
         ))}
       </div>
     </section>

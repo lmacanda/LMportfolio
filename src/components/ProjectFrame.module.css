@@ -64,15 +64,15 @@
 }
 
 .projectIndex {
-  font-size: 0.65rem;
-  letter-spacing: 0.2em;
-  color: var(--mint);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  color: var(--mint-text);
 }
 
 .projectYear {
-  font-size: 0.65rem;
-  letter-spacing: 0.2em;
-  color: var(--border);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  color: var(--muted);
 }
 
 .projectTitle {
@@ -284,15 +284,15 @@
 
 /* ── Frame labels ── */
 .coordLabel {
-  font-size: 0.55rem;
-  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
   color: var(--muted);
 }
 
 .viewBtn {
   font-family: var(--font-mono);
-  font-size: 0.55rem;
-  letter-spacing: 0.15em;
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--dark);
   border: 0;
