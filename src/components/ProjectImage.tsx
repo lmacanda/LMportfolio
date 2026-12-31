@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './ProjectFrame.module.css'
 import { useLang } from '../context/LangContext'
-import type { Project } from './ProjectFrame'
+import type { Project, Tile } from '../data/projects'
 
 interface Dot { x: number; y: number; vx: number; vy: number; r: number; o: number; color: string }
 
@@ -15,8 +15,8 @@ function CornerDots() {
     if (!canvas) return
     const ctx = canvas.getContext('2d')
     if (!ctx) return
-    const W = canvas.width = canvas.offsetWidth
-    const H = canvas.height = canvas.offsetHeight
+    const W = canvas.width = COLS * GRID_SIZE
+    const H = canvas.height = ROWS * GRID_SIZE
 
     const colors = ['rgba(0,229,160,', 'rgba(155,79,150,']
     dotsRef.current = Array.from({ length: 7 }, () => ({
@@ -131,8 +131,63 @@ function CornerDetail() {
   )
 }
 
-/* Minimum horizontal travel (px) before a touch counts as a swipe. */
-const SWIPE_THRESHOLD = 40
+/* ── Enlarged view: native <dialog>, so Esc and focus are handled for us ── */
+function Lightbox({ tile, project, onClose }: { tile: Tile; project: Project; onClose: () => void }) {
+  const { lang } = useLang()
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (dialog && !dialog.open) dialog.showModal()
+    const overflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = overflow }
+  }, [])
+
+  return (
+    <dialog
+      ref={ref}
+      className={styles.lightbox}
+      aria-label={project.label}
+      onClose={onClose}
+      onClick={e => { if (e.target === ref.current) ref.current?.close() }}
+    >
+      <div className={styles.lightboxInner}>
+        <div className={styles.lightboxBar}>
+          <span>{project.label}</span>
+          <button type="button" className={styles.lightboxClose} onClick={() => ref.current?.close()}>
+            {lang === 'EN' ? 'Close' : 'Fechar'}
+          </button>
+        </div>
+        <img src={tile.src} alt={tile.alt[lang]} className={styles.lightboxImg} />
+        <a href={project.url} target="_blank" rel="noopener noreferrer" className={styles.lightboxLink}>
+          {lang === 'EN' ? 'View live →' : 'Ver projeto →'}
+        </a>
+      </div>
+    </dialog>
+  )
+}
+
+function Tiles({ tiles, onOpen }: { tiles: Tile[]; onOpen: (tile: Tile) => void }) {
+  const { lang } = useLang()
+
+  return (
+    <>
+      {tiles.map(tile => (
+        <button
+          key={tile.src}
+          type="button"
+          className={styles.tile}
+          aria-haspopup="dialog"
+          onClick={() => onOpen(tile)}
+        >
+          {/* lazy: the bento that is hidden at this screen size is never downloaded */}
+          <img src={tile.src} alt={tile.alt[lang]} style={{ objectPosition: tile.focus }} loading="lazy" />
+        </button>
+      ))}
+    </>
+  )
+}
 
 interface ProjectImageProps {
   project: Project
@@ -140,153 +195,32 @@ interface ProjectImageProps {
 
 export default function ProjectImage({ project }: ProjectImageProps) {
   const { lang } = useLang()
-  const images = project.images
-  const [index, setIndex] = useState(0)
-  const hasMultiple = images.length > 1
-
-  // Swipe tracking
-  const touchStart = useRef<{ x: number; y: number } | null>(null)
-  const didSwipe = useRef(false)
-
-  const prev = () => setIndex(i => (i - 1 + images.length) % images.length)
-  const next = () => setIndex(i => (i + 1) % images.length)
-
-  const handleClick = () => {
-    // A swipe must never be treated as a tap that opens the project.
-    if (didSwipe.current) {
-      didSwipe.current = false
-      return
-    }
-    if (!project.url) return
-    window.open(project.url, '_blank', 'noopener,noreferrer')
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (hasMultiple && e.key === 'ArrowLeft') { e.preventDefault(); prev(); return }
-    if (hasMultiple && e.key === 'ArrowRight') { e.preventDefault(); next(); return }
-    if (!project.url) return
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault()
-      handleClick()
-    }
-  }
-
-  const handleTouchStart = (e: React.TouchEvent) => {
-    if (!hasMultiple) return
-    const t = e.touches[0]
-    touchStart.current = { x: t.clientX, y: t.clientY }
-    didSwipe.current = false
-  }
-
-  const handleTouchEnd = (e: React.TouchEvent) => {
-    if (!hasMultiple || !touchStart.current) return
-    const t = e.changedTouches[0]
-    const dx = t.clientX - touchStart.current.x
-    const dy = t.clientY - touchStart.current.y
-    touchStart.current = null
-
-    // Only horizontal gestures count; vertical ones are page scrolls.
-    if (Math.abs(dx) < SWIPE_THRESHOLD || Math.abs(dx) < Math.abs(dy)) return
-
-    didSwipe.current = true
-    if (dx < 0) next()
-    else prev()
-  }
-
-  const goPrev = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    prev()
-  }
-
-  const goNext = (e: React.MouseEvent) => {
-    e.stopPropagation()
-    next()
-  }
-
-  const goTo = (e: React.MouseEvent, i: number) => {
-    e.stopPropagation()
-    setIndex(i)
-  }
+  const [openTile, setOpenTile] = useState<Tile | null>(null)
 
   return (
     <div className={styles.imageSide}>
       <CornerDetail />
 
-      <div
-        className={styles.carousel}
-        onClick={handleClick}
-        onKeyDown={handleKeyDown}
-        onTouchStart={handleTouchStart}
-        onTouchEnd={handleTouchEnd}
-        role={project.url ? 'link' : undefined}
-        tabIndex={project.url ? 0 : undefined}
-        aria-label={project.url ? `${project.label} — ${lang === 'EN' ? 'view live' : 'ver projeto'}` : undefined}
-        style={{ cursor: project.url ? 'pointer' : 'default' }}
-      >
-        {images.map((src, i) => {
-          const isActive = i === index
-          return (
-            <div
-              key={src}
-              className={`${styles.carouselSlide} ${isActive ? styles.carouselSlideActive : ''}`}
-              aria-hidden={!isActive}
-            >
-              <img
-                src={src}
-                alt={`${project.label} screenshot ${i + 1}`}
-                className={styles.carouselImg}
-                draggable={false}
-              />
-            </div>
-          )
-        })}
-
-        {hasMultiple && (
-          <>
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowPrev}`}
-              onClick={goPrev}
-              aria-label={lang === 'EN' ? 'Previous image' : 'Imagem anterior'}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="15 18 9 12 15 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              className={`${styles.carouselArrow} ${styles.arrowNext}`}
-              onClick={goNext}
-              aria-label={lang === 'EN' ? 'Next image' : 'Próxima imagem'}
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="9 18 15 12 9 6" />
-              </svg>
-            </button>
-
-            <div className={styles.carouselDots}>
-              {images.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className={`${styles.dot} ${i === index ? styles.dotActive : ''}`}
-                  onClick={(e) => goTo(e, i)}
-                  aria-label={`${lang === 'EN' ? 'Go to image' : 'Ir para imagem'} ${i + 1}`}
-                />
-              ))}
-            </div>
-          </>
-        )}
+      <div className={`${styles.bento} ${styles[project.layout]} ${project.phoneTiles ? styles.notOnPhone : ''}`}>
+        <Tiles tiles={project.tiles} onOpen={setOpenTile} />
       </div>
+
+      {project.phoneTiles && (
+        <div className={`${styles.bento} ${styles.phoneOnly}`}>
+          <Tiles tiles={project.phoneTiles} onOpen={setOpenTile} />
+        </div>
+      )}
 
       <div className={styles.stackFooter}>
         <span className={styles.coordLabel}>{project.coords}</span>
         {project.inProgress && (
-          <span className={styles.viewBtn} style={{ opacity: 0.6, cursor: 'default' }}>
+          <span className={styles.viewBtn}>
             {lang === 'EN' ? 'In progress' : 'Em desenvolvimento'}
           </span>
         )}
       </div>
+
+      {openTile && <Lightbox tile={openTile} project={project} onClose={() => setOpenTile(null)} />}
     </div>
   )
 }

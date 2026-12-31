@@ -9,6 +9,7 @@ function SparklingLink() {
   useEffect(() => {
     const link = linkRef.current
     if (!link) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     let frame: number
     let t = 0
@@ -56,7 +57,7 @@ function SparklingLink() {
         rel="noopener noreferrer"
         style={{ position: 'relative', display: 'inline-block' }}
       >
-        ↳ enter the room
+        <span className={styles.secretArrow} aria-hidden="true">↳ </span>enter the room
       </a>
 
       {/* Visible under 640px only — see .secretNote in Nav.module.css */}
@@ -74,11 +75,12 @@ export default function Nav() {
 
   return (
     <nav className={styles.nav}>
-      <div className={styles.logo}>LM</div>
+      <div className={styles.navLeft}>
+        <div className={styles.logo}>LM</div>
+        <SparklingLink />
+      </div>
 
       <div className={styles.navRight}>
-        <SparklingLink />
-
         <div className={styles.langToggle}>
           <button
             className={`${styles.lang} ${lang === 'EN' ? styles.active : ''}`}
