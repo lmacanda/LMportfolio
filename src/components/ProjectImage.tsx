@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './ProjectFrame.module.css'
 import { useLang } from '../context/LangContext'
-import type { Project, Tile } from '../data/projects'
+import { useMotion } from '../motion'
+import { liveLabel, type Project, type Tile } from '../data/projects'
 
 interface Dot { x: number; y: number; vx: number; vy: number; r: number; o: number; color: string }
 
 function CornerDots() {
+  const moving = useMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dotsRef = useRef<Dot[]>([])
   const rafRef = useRef<number>(0)
@@ -19,7 +21,7 @@ function CornerDots() {
     const H = canvas.height = ROWS * GRID_SIZE
 
     const colors = ['rgba(0,229,160,', 'rgba(155,79,150,']
-    dotsRef.current = Array.from({ length: 7 }, () => ({
+    if (!dotsRef.current.length) dotsRef.current = Array.from({ length: 7 }, () => ({
       x: Math.random() * W,
       y: Math.random() * H,
       vx: (Math.random() - 0.5) * 0.3,
@@ -34,7 +36,7 @@ function CornerDots() {
       ctx.clearRect(0, 0, W, H)
       const dots = dotsRef.current
       for (const d of dots) {
-        d.x += d.vx; d.y += d.vy
+        if (moving) { d.x += d.vx; d.y += d.vy }
         if (d.x < 0 || d.x > W) d.vx *= -1
         if (d.y < 0 || d.y > H) d.vy *= -1
         ctx.beginPath()
@@ -42,12 +44,12 @@ function CornerDots() {
         ctx.fillStyle = `${d.color}${d.o})`
         ctx.fill()
       }
-      rafRef.current = requestAnimationFrame(draw)
+      if (moving) rafRef.current = requestAnimationFrame(draw)
     }
 
     draw()
     return () => cancelAnimationFrame(rafRef.current)
-  }, [])
+  }, [moving])
 
   return <canvas ref={canvasRef} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
 }
@@ -60,7 +62,7 @@ function CornerDetail() {
   const w = COLS * GRID_SIZE
   const h = ROWS * GRID_SIZE
   return (
-    <div className={styles.cornerDetail} style={{ width: w, height: h }}>
+    <div className={styles.cornerDetail} aria-hidden="true" style={{ width: w, height: h }}>
       <svg
         width="100%"
         height="100%"
@@ -160,7 +162,13 @@ function Lightbox({ tile, project, onClose }: { tile: Tile; project: Project; on
           </button>
         </div>
         <img src={tile.src} alt={tile.alt[lang]} className={styles.lightboxImg} />
-        <a href={project.url} target="_blank" rel="noopener noreferrer" className={styles.lightboxLink}>
+        <a
+          href={project.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={styles.lightboxLink}
+          aria-label={liveLabel(project.label, lang)}
+        >
           {lang === 'EN' ? 'View live →' : 'Ver projeto →'}
         </a>
       </div>
@@ -168,7 +176,7 @@ function Lightbox({ tile, project, onClose }: { tile: Tile; project: Project; on
   )
 }
 
-function Tiles({ tiles, onOpen }: { tiles: Tile[]; onOpen: (tile: Tile) => void }) {
+function Tiles({ tiles, eager, onOpen }: { tiles: Tile[]; eager?: boolean; onOpen: (tile: Tile) => void }) {
   const { lang } = useLang()
 
   return (
@@ -182,7 +190,14 @@ function Tiles({ tiles, onOpen }: { tiles: Tile[]; onOpen: (tile: Tile) => void 
           onClick={() => onOpen(tile)}
         >
           {/* lazy: the bento that is hidden at this screen size is never downloaded */}
-          <img src={tile.src} alt={tile.alt[lang]} style={{ objectPosition: tile.focus }} loading="lazy" />
+          <img
+            src={tile.src}
+            alt={tile.alt[lang]}
+            width={tile.width}
+            height={tile.height}
+            loading={eager ? 'eager' : 'lazy'}
+            style={{ objectPosition: tile.focus }}
+          />
         </button>
       ))}
     </>
@@ -191,9 +206,11 @@ function Tiles({ tiles, onOpen }: { tiles: Tile[]; onOpen: (tile: Tile) => void 
 
 interface ProjectImageProps {
   project: Project
+  /** Load the images straight away: only for the project at the top of the page. */
+  eager?: boolean
 }
 
-export default function ProjectImage({ project }: ProjectImageProps) {
+export default function ProjectImage({ project, eager }: ProjectImageProps) {
   const { lang } = useLang()
   const [openTile, setOpenTile] = useState<Tile | null>(null)
 
@@ -202,7 +219,7 @@ export default function ProjectImage({ project }: ProjectImageProps) {
       <CornerDetail />
 
       <div className={`${styles.bento} ${styles[project.layout]} ${project.phoneTiles ? styles.notOnPhone : ''}`}>
-        <Tiles tiles={project.tiles} onOpen={setOpenTile} />
+        <Tiles tiles={project.tiles} eager={eager} onOpen={setOpenTile} />
       </div>
 
       {project.phoneTiles && (

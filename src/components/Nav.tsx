@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react'
 import styles from './Nav.module.css'
 import { useLang } from '../context/LangContext'
+import { useMotion } from '../motion'
+import { HTML_LANG, PATHS, type Lang } from '../data/seo'
 
 function SparklingLink() {
   const { lang } = useLang()
+  const moving = useMotion()
   const linkRef = useRef<HTMLAnchorElement>(null)
 
   useEffect(() => {
     const link = linkRef.current
-    if (!link) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!link || !moving) return
 
     let frame: number
     let t = 0
@@ -45,7 +47,7 @@ function SparklingLink() {
       cancelAnimationFrame(frame)
       sparks.forEach(s => s.remove())
     }
-  }, [])
+  }, [moving])
 
   return (
     <div className={styles.secretWrap}>
@@ -55,6 +57,8 @@ function SparklingLink() {
         className={styles.secretLink}
         target="_blank"
         rel="noopener noreferrer"
+        lang="en"
+        aria-label="enter the room, my 3D portfolio (opens in a new tab)"
         style={{ position: 'relative', display: 'inline-block' }}
       >
         <span className={styles.secretArrow} aria-hidden="true">↳ </span>enter the room
@@ -70,33 +74,46 @@ function SparklingLink() {
   )
 }
 
-export default function Nav() {
+/* A real link, so search engines can follow it. A normal click switches in place. */
+function LangLink({ to, label }: { to: Lang; label: string }) {
   const { lang, setLang } = useLang()
 
   return (
-    <nav className={styles.nav}>
+    <a
+      href={PATHS[to]}
+      hrefLang={to.toLowerCase()}
+      lang={HTML_LANG[to]}
+      aria-label={`${to}, ${label}`}
+      aria-current={lang === to ? 'page' : undefined}
+      className={`${styles.lang} ${lang === to ? styles.active : ''}`}
+      onClick={e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        setLang(to)
+      }}
+    >
+      {to}
+    </a>
+  )
+}
+
+export default function Nav() {
+  const { lang } = useLang()
+
+  return (
+    <header className={styles.nav}>
       <div className={styles.navLeft}>
         <div className={styles.logo}>LM</div>
         <SparklingLink />
       </div>
 
       <div className={styles.navRight}>
-        <div className={styles.langToggle}>
-          <button
-            className={`${styles.lang} ${lang === 'EN' ? styles.active : ''}`}
-            onClick={() => setLang('EN')}
-          >
-            EN
-          </button>
-          <span className={styles.sep}>/</span>
-          <button
-            className={`${styles.lang} ${lang === 'PT' ? styles.active : ''}`}
-            onClick={() => setLang('PT')}
-          >
-            PT
-          </button>
-        </div>
+        <nav className={styles.langToggle} aria-label={lang === 'EN' ? 'Language' : 'Idioma'}>
+          <LangLink to="EN" label="English" />
+          <span className={styles.sep} aria-hidden="true">/</span>
+          <LangLink to="PT" label="Português" />
+        </nav>
       </div>
-    </nav>
+    </header>
   )
 }

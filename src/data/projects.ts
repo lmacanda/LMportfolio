@@ -5,6 +5,9 @@ export interface Tile {
   alt: Text
   /** Part of the image to keep when it is cropped (CSS object-position). Default: left center. */
   focus?: string
+  /** Real size. Only needed when the image is shown whole, so the page doesn't jump. */
+  width?: number
+  height?: number
 }
 
 /**
@@ -30,6 +33,9 @@ export interface Project {
   /** Optional: a different bento for phones. Order: tall, square, square, wide. */
   phoneTiles?: Tile[]
 }
+
+export const liveLabel = (name: string, lang: 'EN' | 'PT') =>
+  lang === 'EN' ? `View live: ${name} (opens in a new tab)` : `Ver projeto: ${name} (abre num novo separador)`
 
 export const PROJECTS: Project[] = [
   {
@@ -152,6 +158,8 @@ export const PROJECTS: Project[] = [
     tiles: [
       {
         src: '/images/dams.jpg',
+        width: 1907,
+        height: 897,
         alt: {
           EN: 'Dashboard with a map of Portuguese dams, an energy mix chart, a list of dams and a 24-hour generation chart',
           PT: 'Painel com um mapa das barragens portuguesas, um gráfico do mix energético, uma lista de barragens e a produção em 24 horas',

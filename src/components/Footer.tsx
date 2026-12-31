@@ -1,6 +1,9 @@
 import styles from './Footer.module.css'
+import { useLang } from '../context/LangContext'
 
 export default function Footer() {
+  const { lang } = useLang()
+
   return (
     <footer className={styles.footer}>
       <div className={styles.logo}>LM</div>
@@ -28,6 +31,9 @@ export default function Footer() {
       </div>
 
       <div className={styles.right}>
+        <span className={styles.copy}>
+          {lang === 'EN' ? 'No cookies, no tracking' : 'Sem cookies nem rastreio'}
+        </span>
         <span className={styles.copy}>© 2026 LMacanda</span>
       </div>
     </footer>

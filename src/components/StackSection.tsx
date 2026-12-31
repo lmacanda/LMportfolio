@@ -18,15 +18,15 @@ export default function StackSection() {
   const [hovered, setHovered] = useState<number | null>(null)
 
   return (
-    <section className={styles.section}>
+    <section className={styles.section} aria-labelledby="stack">
       <div className={styles.sectionLabel}>
         <div className={styles.labelLine} />
-        <span className={styles.labelText}>Stack</span>
+        <h2 id="stack" className={styles.labelText}>Stack</h2>
       </div>
 
-      <div className={styles.stackGrid}>
+      <ul className={styles.stackGrid}>
         {STACK.map((item, i) => (
-          <div
+          <li
             key={item}
             className={`${styles.stackItem} ${hovered === i ? styles.hovered : ''}`}
             onMouseEnter={() => setHovered(i)}
@@ -34,18 +34,18 @@ export default function StackSection() {
           >
             {hovered === i && <span className={styles.cursorDot} aria-hidden="true" />}
             {item}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <div className={styles.certRow}>
+      <ul className={styles.certRow}>
         {CERTS.map(cert => (
-          <div key={cert.label} className={styles.cert}>
-            <span className={`${styles.certDot} ${!cert.done ? styles.wip : ''}`} />
+          <li key={cert.label} className={styles.cert}>
+            <span className={`${styles.certDot} ${!cert.done ? styles.wip : ''}`} aria-hidden="true" />
             {cert.label}
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }

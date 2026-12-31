@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react'
 import styles from './DotsStrip.module.css'
+import { useLang } from '../context/LangContext'
+import { SEO } from '../data/seo'
+import { toggleMotion, useMotion } from '../motion'
 
 interface Dot {
   x: number
@@ -12,6 +15,8 @@ interface Dot {
 }
 
 export default function DotsStrip() {
+  const { lang } = useLang()
+  const moving = useMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dotsRef = useRef<Dot[]>([])
   const rafRef = useRef<number>(0)
@@ -27,9 +32,14 @@ export default function DotsStrip() {
 
     function resize() {
       if (!canvas) return
-      W = canvas.width = canvas.offsetWidth
-      H = canvas.height = canvas.offsetHeight
-      initDots()
+      W = canvas.offsetWidth
+      H = canvas.offsetHeight
+      // Only start again when the size changed, so pausing keeps the dots in place.
+      if (!dotsRef.current.length || canvas.width !== W || canvas.height !== H) {
+        canvas.width = W
+        canvas.height = H
+        initDots()
+      }
     }
 
 function initDots() {
@@ -60,8 +70,10 @@ function initDots() {
 
       for (let i = 0; i < dots.length; i++) {
         const d = dots[i]
-d.x += d.vx
-d.y += d.vy
+        if (moving) {
+          d.x += d.vx
+          d.y += d.vy
+        }
 if (d.x < 0 || d.x > W) d.vx *= -1
 if (d.y < 0 || d.y > H) d.vy *= -1
         ctx.beginPath()
@@ -83,24 +95,36 @@ if (d.y < 0 || d.y > H) d.vy *= -1
   }
 }
       }
-      rafRef.current = requestAnimationFrame(draw)
+      if (moving) rafRef.current = requestAnimationFrame(draw)
     }
 
     resize()
     draw()
 
-    const ro = new ResizeObserver(resize)
+    const ro = new ResizeObserver(() => {
+      resize()
+      if (!moving) draw()
+    })
     ro.observe(canvas)
 
     return () => {
       cancelAnimationFrame(rafRef.current)
       ro.disconnect()
     }
-  }, [])
+  }, [moving])
 
   return (
     <div className={styles.strip}>
-      <canvas ref={canvasRef} className={styles.canvas} />
+      <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
+      <div className={styles.intro}>
+        <h1 className={styles.title}>
+          Laura Macanda, <span>{SEO[lang].role}</span>
+        </h1>
+        <p>{SEO[lang].intro}</p>
+      </div>
+      <button type="button" className={styles.motionBtn} onClick={toggleMotion}>
+        {lang === 'EN' ? (moving ? 'Pause motion' : 'Play motion') : moving ? 'Parar animação' : 'Ativar animação'}
+      </button>
     </div>
   )
 }
